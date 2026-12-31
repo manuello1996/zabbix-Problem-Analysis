@@ -546,7 +546,11 @@ else {
     ]))->setAttribute('data-age-row', ''));
 }
 
-$event_tags = makeTags([$event], true, 'eventid', count($event['tags'] ?? []));
+// makeTags() was removed in Zabbix 8.0 in favour of CTagHelper::getTagsHtml().
+$event_tag_count = count($event['tags'] ?? []);
+$event_tags = function_exists('makeTags')
+    ? makeTags([$event], true, 'eventid', $event_tag_count)
+    : CTagHelper::getTagsHtml([$event + ['tags' => []]], ZBX_TAG_OBJECT_EVENT, ['show_tags_limit' => $event_tag_count]);
 if (!empty($event_tags[$event['eventid']])) {
     $problem_details_table->addRow([
         $details_label(_('Tags')),
@@ -869,7 +873,8 @@ if ($active_tab === 'update' && !empty($event['eventid'])) {
     ]) : [];
     $update_div->addItem(createAnalistProblemInfo($event, $users));
     $update_div->addItem((new CSectionCollapsible(
-        makeEventDetailsActionsTable($actions, $users, $mediatypes)
+        // Zabbix 8.0 added the $maintenances and $ceprules parameters; extra arguments are ignored on 7.x.
+        makeEventDetailsActionsTable($actions, $users, $mediatypes, [], [])
     ))->setId(uniqid('analist-actions-'))->setHeader(new CTag('h4', true, _('Actions')))->setExpanded(true));
 }
 
